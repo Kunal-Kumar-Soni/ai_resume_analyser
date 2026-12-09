@@ -34,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${plusJakartaSans.variable} ${geistMono.variable} font-plusJakartaSans antialiased`}
         suppressHydrationWarning
