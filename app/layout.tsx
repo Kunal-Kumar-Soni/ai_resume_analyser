@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -7,8 +7,14 @@ import { AuthProvider } from "@/context/AuthProvider";
 
 import "./globals.css";
 
-const plusJakartaSans = Geist_Mono({
+const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -20,9 +26,6 @@ export const metadata: Metadata = {
   description: "AI powered resume analyzer for job seekers",
   keywords: ["resume", "AI resume", "resume analyzer", "job"],
   authors: [{ name: "Kunal Kumar Soni" }],
-  icons: {
-    icon: "/favicon.ico",
-  },
 };
 
 export default function RootLayout({
@@ -33,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${plusJakartaSans.variable} antialiased`}
+        className={`${plusJakartaSans.variable} ${geistMono.variable} font-plusJakartaSans antialiased`}
         suppressHydrationWarning
       >
         <ThemeProvider

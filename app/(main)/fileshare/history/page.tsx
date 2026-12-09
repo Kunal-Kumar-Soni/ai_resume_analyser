@@ -1,11 +1,22 @@
 "use client";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiFillSound } from "react-icons/ai";
 import { FaArrowRight } from "react-icons/fa";
 
 import { useRouter } from "next/navigation";
 
-import { AlertCircle, ArrowLeft, Sparkles, Trash2, Zap } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  FileText,
+  FolderClock,
+  Plus,
+  Sparkles,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -20,12 +31,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import PageLoader from "@/components/ui/custom-animated-loader";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { TypingAnimation } from "@/components/ui/typing-animation";
 import { useAuth } from "@/hooks/useAuth";
 import { supabaseClient } from "@/lib/supabaseClient";
+import { cn } from "@/lib/utils";
 
 type getDataType = {
   created_at: string;
@@ -37,19 +48,21 @@ type getDataType = {
   user_id: string;
 };
 
+const SCORE_RADIUS = 44;
+const SCORE_CIRCUMFERENCE = 2 * Math.PI * SCORE_RADIUS;
+
 const Page = () => {
   const [getAllData, setGetAllData] = useState<getDataType[] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeId, setActiveId] = useState<number | null>(null);
   const resultSectionRef = useRef<HTMLDivElement>(null);
 
-  //Voice
+  // Voice
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
 
-  // Error Toast Function
   const showFetchError = (text: string) =>
     toast.error(text, {
       action: {
@@ -58,7 +71,6 @@ const Page = () => {
       },
     });
 
-  // FIX 1: Added user.id filter and auto-select
   const fetchData = useCallback(async () => {
     if (!user?.id) return;
     try {
@@ -75,7 +87,6 @@ const Page = () => {
         return;
       }
 
-      //Delete data if data.length should be larger than 10
       if (allData && allData.length > 10) {
         const oldestItem = allData[allData.length - 1];
 
@@ -91,14 +102,13 @@ const Page = () => {
 
       if (allData && allData.length > 0) {
         setGetAllData(allData as getDataType[]);
-        // Auto-select first item if none selected
         if (activeId === null) {
           setActiveId(allData[0].id);
         }
       } else {
         setGetAllData([]);
       }
-    } catch (error) {
+    } catch {
       showFetchError("Unable to load your resume history.");
     } finally {
       setLoading(false);
@@ -130,7 +140,6 @@ const Page = () => {
     return getAllData?.find((data) => data.id === activeId) || null;
   }, [getAllData, activeId]);
 
-  // FIX 2: Robust parsing to ensure data always loads
   const parsedData = useMemo(() => {
     const text = getSingleData?.result || "";
     const scoreMatch = text.match(/ATS SCORE[:\s]*(\d+)/i);
@@ -153,7 +162,6 @@ const Page = () => {
     return { score: scoreVal, points: formatted };
   }, [getSingleData]);
 
-  // FIX 2: Rest of the logic (handleDelete, Auth Guard, handleSelection) same as yours...
   const handleDelete = async (id: number) => {
     try {
       const { error } = await supabaseClient
@@ -168,7 +176,8 @@ const Page = () => {
       setGetAllData(updated);
       if (activeId === id)
         setActiveId(updated && updated.length > 0 ? updated[0].id : null);
-    } catch (error) {
+      toast.success("Resume report deleted");
+    } catch {
       showFetchError("Failed to delete resume.");
     }
   };
@@ -185,7 +194,6 @@ const Page = () => {
     });
   };
 
-  /// Voice Functions
   const getVoice = () => {
     const voices = window.speechSynthesis.getVoices();
     return voices.find((v) => v.lang === "hi-IN") || null;
@@ -198,7 +206,6 @@ const Page = () => {
       return;
     }
 
-    // toggle: stop if already speaking
     if (window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel();
       setIsSpeaking(false);
@@ -222,20 +229,17 @@ const Page = () => {
     window.speechSynthesis.speak(utterance);
   };
 
-  // load voices
   useEffect(() => {
     window.speechSynthesis.onvoiceschanged = () => {
       window.speechSynthesis.getVoices();
     };
   }, []);
 
-  // stop when history data change
   useEffect(() => {
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
   }, [activeId]);
 
-  //stop when page reload
   useEffect(() => {
     return () => {
       window.speechSynthesis.cancel();
@@ -244,273 +248,382 @@ const Page = () => {
 
   if (loading || authLoading) return <PageLoader />;
 
+  const numericScore = parsedData.score ? parseInt(parsedData.score, 10) : 0;
+  const clampedScore = Math.max(0, Math.min(100, numericScore));
+  const strokeDashoffset =
+    SCORE_CIRCUMFERENCE - (clampedScore / 100) * SCORE_CIRCUMFERENCE;
+  const isOptimal = numericScore > 70;
+
   return (
-    <div className="animate-in fade-in mx-auto max-w-7xl overflow-x-auto p-6 text-zinc-900 duration-900 dark:text-zinc-100">
-      <div className="space-y-8">
-        <header className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="space-y-4">
+    <div className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-8 md:py-12">
+      {/* Ambient Backdrop */}
+      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(ellipse_75%_55%_at_50%_15%,#000_50%,transparent_100%)]" />
+      <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-96 w-[700px] -translate-x-1/2 rounded-full bg-linear-to-r from-indigo-500/15 via-blue-500/15 to-cyan-500/15 blur-3xl" />
+
+      <div className="mx-auto max-w-7xl space-y-8 px-6">
+        {/* Top Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/70 pb-6 dark:border-white/10">
+          <div className="space-y-2">
             <button
               onClick={() => router.replace("/fileshare")}
-              className="group flex items-center gap-2 text-[10px] font-bold tracking-[0.2em] text-zinc-400 uppercase transition-all hover:text-black dark:hover:text-white"
+              className="group inline-flex cursor-pointer items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-zinc-500 uppercase transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
             >
-              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />{" "}
-              Back
+              <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
+              Back to Workspace
             </button>
-            <h1 className="text-4xl font-black tracking-tighter uppercase lg:text-6xl">
-              HISTORY{" "}
-              <span className="text-zinc-400 dark:text-zinc-700">SECTION</span>
+
+            <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950 sm:text-4xl dark:text-white">
+              History{" "}
+              <span className="bg-linear-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent dark:from-indigo-400 dark:to-cyan-400">
+                Vault
+              </span>
             </h1>
           </div>
+
+          <Button
+            onClick={() => router.push("/fileshare")}
+            className="h-10 cursor-pointer rounded-xl bg-linear-to-r from-indigo-600 to-blue-600 px-4 text-xs font-bold text-white shadow-md shadow-indigo-500/20 transition-all hover:from-indigo-500 hover:to-blue-500"
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            New Analysis
+          </Button>
         </header>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          {/* HISTORY LIST (Design Untouched) */}
-          <Card className="bg-background col-span-1 flex h-fit flex-col rounded-[2rem] border border-zinc-200 shadow-sm lg:col-span-4 dark:border-zinc-800">
-            <div className="shrink-0 border-b border-zinc-100 p-6 dark:border-zinc-800/50">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold tracking-[0.2em] text-zinc-500 uppercase">
-                  History Stack
+          {/* Left Column: History Stack */}
+          <div className="overflow-hidden rounded-[2rem] border border-zinc-200/80 bg-white/85 shadow-sm backdrop-blur-xl lg:col-span-4 dark:border-white/10 dark:bg-zinc-900/70">
+            <div className="flex items-center justify-between border-b border-zinc-200/70 px-6 py-4 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <FolderClock className="h-4 w-4 text-indigo-500" />
+                <p className="font-mono text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                  Saved Audits
                 </p>
-                <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-400 dark:bg-zinc-800">
-                  {getAllData?.length || 0}/10
-                </span>
               </div>
+              <span className="rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                {getAllData?.length || 0}/10
+              </span>
             </div>
-            <div className="h-fit flex-1 space-y-4 p-5">
-              {getAllData?.map((data, index) => (
-                <div
-                  key={data.id}
-                  onClick={() => handleSelection(data.id)}
-                  className="group relative"
-                >
-                  <div
-                    className={`relative flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-4 transition-all duration-300 ${
-                      activeId === data.id
-                        ? "translate-x-1 border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-900"
-                        : "border-zinc-100 bg-transparent hover:border-zinc-300 dark:border-zinc-800/60 dark:hover:border-zinc-300"
-                    }`}
-                  >
-                    <div
-                      className={`text-2xl font-black italic ${
-                        activeId === data.id
-                          ? "text-zinc-900 dark:text-zinc-100"
-                          : "text-zinc-200 dark:text-zinc-800"
-                      }`}
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h1
-                        className={`truncate text-sm font-bold ${
-                          activeId === data.id
-                            ? "text-zinc-900 dark:text-zinc-100"
-                            : "text-zinc-500 dark:text-zinc-400"
-                        }`}
-                      >
-                        {data.title}
-                      </h1>
-                      <p className="mt-0.5 truncate text-[9px] font-bold text-zinc-400 uppercase">
-                        {data?.job_description || "Standard Analysis"}
-                      </p>
-                    </div>
-                    <div
-                      className={`rounded-lg p-2 ${
-                        activeId === data.id
-                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                          : "opacity-0 group-hover:opacity-100"
-                      }`}
-                    >
-                      <FaArrowRight className="h-2.5 w-2.5" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
 
-          {/* RESULT SECTION (Design Untouched) */}
+            <div className="space-y-2.5 p-4">
+              {getAllData && getAllData.length > 0 ? (
+                getAllData.map((data, index) => {
+                  const isActive = activeId === data.id;
+                  return (
+                    <div
+                      key={data.id}
+                      onClick={() => handleSelection(data.id)}
+                      className={cn(
+                        "group flex cursor-pointer items-center gap-3.5 rounded-2xl border p-3.5 transition-all duration-200",
+                        isActive
+                          ? "border-indigo-500/40 bg-indigo-500/8 shadow-xs dark:border-indigo-400/40 dark:bg-indigo-500/12"
+                          : "border-zinc-200/70 bg-transparent hover:border-zinc-300 hover:bg-zinc-50/80 dark:border-white/10 dark:hover:border-white/20 dark:hover:bg-white/5",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold",
+                          isActive
+                            ? "bg-indigo-600 text-white shadow-sm"
+                            : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400",
+                        )}
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          className={cn(
+                            "truncate text-sm font-bold",
+                            isActive
+                              ? "text-zinc-950 dark:text-white"
+                              : "text-zinc-700 dark:text-zinc-300",
+                          )}
+                        >
+                          {data.title}
+                        </h3>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <span className="font-mono text-[10px] font-semibold text-indigo-600 uppercase dark:text-indigo-400">
+                            {data.model_selection === "groq"
+                              ? "Groq"
+                              : "Gemini"}
+                          </span>
+                          <span className="text-zinc-300 dark:text-zinc-700">
+                            ·
+                          </span>
+                          <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {data?.job_description || "Standard Analysis"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all",
+                          isActive
+                            ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950"
+                            : "text-zinc-400 opacity-0 group-hover:opacity-100",
+                        )}
+                      >
+                        <FaArrowRight className="h-2.5 w-2.5" />
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <p className="text-sm font-bold text-zinc-900 dark:text-white">
+                    No saved analyses yet
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    Upload your first resume to see your history here.
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={() => router.push("/fileshare")}
+                    className="mt-4 cursor-pointer rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-500"
+                  >
+                    Analyze Resume
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Report Viewer */}
           <div
             ref={resultSectionRef}
-            className="col-span-1 flex flex-col gap-8 lg:col-span-8"
+            className="scroll-mt-24 space-y-6 lg:col-span-8"
           >
-            {/* ATS Score Section */}
-            {getSingleData && (
-              <div className="flex flex-col items-center gap-2 rounded-r-xl border-l-4 border-red-500 bg-zinc-100/50 px-6 py-2 text-center dark:bg-zinc-900/80">
-                <span className="text-[10px] font-bold tracking-[0.3em] text-zinc-500 uppercase dark:text-zinc-400">
-                  Resume Title
-                </span>
-                <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-slate-900 md:text-3xl dark:text-white">
-                  {getSingleData?.title}
-                </h1>
-              </div>
-            )}
+            {getSingleData ? (
+              <>
+                {/* Header Summary + Voice & Delete Toolbar */}
+                <div className="flex flex-col justify-between gap-4 rounded-[2rem] border border-zinc-200/80 bg-white/85 p-6 shadow-sm backdrop-blur-xl sm:flex-row sm:items-center dark:border-white/10 dark:bg-zinc-900/70">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-zinc-100/80 px-2.5 py-0.5 font-mono text-[10px] font-bold text-zinc-600 uppercase dark:border-white/10 dark:bg-white/5 dark:text-zinc-300">
+                        <Calendar className="h-3 w-3" />
+                        {new Date(
+                          getSingleData.created_at,
+                        ).toLocaleDateString()}
+                      </span>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase",
+                          getSingleData.model_selection === "groq"
+                            ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"
+                            : "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+                        )}
+                      >
+                        {getSingleData.model_selection === "groq" ? (
+                          <Zap className="h-3 w-3" />
+                        ) : (
+                          <Sparkles className="h-3 w-3" />
+                        )}
+                        {getSingleData.model_selection === "groq"
+                          ? "Groq LPU"
+                          : "Gemini"}
+                      </span>
+                    </div>
+                    <h2 className="truncate text-xl font-extrabold tracking-tight text-zinc-950 sm:text-2xl dark:text-white">
+                      {getSingleData.title}
+                    </h2>
+                  </div>
 
-            {getSingleData && (
-              <Card className="group relative flex min-h-55 flex-col items-center justify-center overflow-hidden rounded-[2rem] border-zinc-200 bg-transparent p-8 transition-all duration-300 dark:border-zinc-800">
-                <div className="z-10 flex flex-col items-center">
-                  <span className="font-plusJakartaSans mb-2 font-black tracking-[0.4em] text-zinc-400 uppercase dark:text-zinc-600">
-                    ATS Score
-                  </span>
+                  {/* Voice & Delete Controls */}
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <Button
+                      title="Voice Narration"
+                      variant="outline"
+                      onClick={speakText}
+                      className={cn(
+                        "h-10 cursor-pointer gap-2 rounded-xl px-4 text-xs font-bold transition-all active:scale-95",
+                        isSpeaking
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "border-zinc-200/80 bg-white hover:bg-zinc-100 dark:border-white/10 dark:bg-zinc-950/60 dark:hover:bg-white/10",
+                      )}
+                    >
+                      <AiFillSound
+                        className={cn(
+                          "h-4 w-4",
+                          isSpeaking
+                            ? "animate-pulse text-emerald-500"
+                            : "text-indigo-500",
+                        )}
+                      />
+                      <span>{isSpeaking ? "Stop Voice" : "Listen"}</span>
+                    </Button>
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <button className="group flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-zinc-200/80 bg-white px-3.5 text-xs font-bold text-zinc-600 transition-all hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-600 dark:border-white/10 dark:bg-zinc-950/60 dark:text-zinc-300 dark:hover:border-red-500/40 dark:hover:text-red-400">
+                          <Trash2 className="h-4 w-4 transition-transform group-hover:scale-105" />
+                          <span className="hidden sm:inline">Delete</span>
+                        </button>
+                      </AlertDialogTrigger>
+
+                      <AlertDialogContent className="rounded-[2rem] border border-zinc-200 shadow-2xl dark:border-zinc-800">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle className="text-xl font-bold text-slate-900 dark:text-slate-50">
+                            Delete forever?
+                          </AlertDialogTitle>
+
+                          <AlertDialogDescription className="leading-relaxed text-slate-600 dark:text-zinc-400">
+                            This will permanently remove{" "}
+                            <span className="font-semibold text-slate-900 dark:text-zinc-100">
+                              &quot;{getSingleData?.title || "this resume"}
+                              &quot;
+                            </span>
+                            . You won&apos;t be able to recover this resume
+                            data.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+
+                        <AlertDialogFooter className="mt-4 gap-2">
+                          <AlertDialogCancel className="rounded-xl">
+                            Cancel
+                          </AlertDialogCancel>
+
+                          <AlertDialogAction
+                            onClick={() => handleDelete(getSingleData.id)}
+                            className="rounded-xl bg-red-600 font-semibold text-white shadow-lg shadow-red-900/20 transition-colors hover:bg-red-700"
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </div>
+
+                {/* ATS Score Card */}
+                <div className="relative overflow-hidden rounded-[2rem] border border-zinc-200/80 bg-white/85 p-8 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-zinc-900/70">
+                  <div className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl" />
+
                   {parsedData.score ? (
-                    <>
-                      <div className="flex items-baseline text-7xl leading-none font-black tracking-tighter text-zinc-900 lg:text-8xl dark:text-zinc-100">
-                        <NumberTicker
-                          value={parseInt(parsedData.score)}
-                          className="text-zinc-900 dark:text-zinc-100"
-                        />
-                        <span className="ml-2 text-3xl font-medium text-zinc-500 select-none md:text-4xl">
-                          %
-                        </span>
-                      </div>
-                      <div className="mt-8 flex items-center gap-2 rounded-full border bg-zinc-100/50 px-3 py-1.5 shadow-sm transition-all duration-300 dark:bg-zinc-900/50">
-                        <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
-                          Powered by
-                        </span>
-                        <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                          {getSingleData?.model_selection === "groq" ? (
-                            <div className="flex items-center gap-1.5 text-orange-500">
-                              <Zap className="h-3.5 w-3.5 animate-pulse" /> GROQ
-                              LPU
+                    <div className="relative z-10 flex flex-col items-center justify-between gap-6 sm:flex-row">
+                      <div className="flex items-center gap-6">
+                        {/* Circular SVG Ring */}
+                        <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
+                          <svg
+                            className="h-28 w-28 -rotate-90"
+                            viewBox="0 0 104 104"
+                          >
+                            <circle
+                              cx="52"
+                              cy="52"
+                              r={SCORE_RADIUS}
+                              strokeWidth="8"
+                              fill="none"
+                              className="stroke-zinc-200 dark:stroke-zinc-800"
+                            />
+                            <circle
+                              cx="52"
+                              cy="52"
+                              r={SCORE_RADIUS}
+                              strokeWidth="8"
+                              fill="none"
+                              strokeLinecap="round"
+                              strokeDasharray={SCORE_CIRCUMFERENCE}
+                              strokeDashoffset={strokeDashoffset}
+                              className={cn(
+                                "transition-all duration-700 ease-out",
+                                isOptimal
+                                  ? "stroke-emerald-500"
+                                  : "stroke-amber-500",
+                              )}
+                            />
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <div className="flex items-baseline font-mono text-2xl font-black text-zinc-950 dark:text-white">
+                              <NumberTicker
+                                value={numericScore}
+                                className="text-zinc-950 dark:text-white"
+                              />
+                              <span className="text-sm font-bold text-zinc-400">
+                                %
+                              </span>
                             </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5 text-blue-500">
-                              <Sparkles className="h-3.5 w-3.5 animate-pulse" />{" "}
-                              GEMINI
-                            </div>
-                          )}
-                        </span>
-                      </div>
-                      <div className="mt-6 flex items-center gap-2">
-                        <div className="relative flex h-2 w-2">
-                          <span
-                            className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                              parseInt(parsedData?.score) > 70
-                                ? "bg-emerald-400"
-                                : "bg-amber-400"
-                            }`}
-                          />
-                          <span
-                            className={`relative inline-flex h-2 w-2 rounded-full ${
-                              parseInt(parsedData?.score) > 70
-                                ? "bg-emerald-500"
-                                : "bg-amber-500"
-                            }`}
-                          />
+                          </div>
                         </div>
-                        <p className="text-[10px] font-bold tracking-widest text-zinc-500 uppercase dark:text-zinc-400">
-                          {parseInt(parsedData?.score) > 70
-                            ? "Optimal Match"
-                            : "Below Threshold"}
-                        </p>
+
+                        <div className="space-y-2">
+                          <p className="font-mono text-[11px] font-bold tracking-widest text-zinc-400 uppercase">
+                            ATS Compatibility Score
+                          </p>
+                          <h3 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+                            {isOptimal
+                              ? "Optimal ATS Alignment"
+                              : "Room for Optimization"}
+                          </h3>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={cn(
+                                "h-2 w-2 rounded-full",
+                                isOptimal ? "bg-emerald-500" : "bg-amber-500",
+                              )}
+                            />
+                            <span className="font-mono text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                              {isOptimal
+                                ? "Strong match against ATS criteria"
+                                : "Follow the optimization steps below"}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                    </>
+                    </div>
                   ) : (
-                    <div className="flex flex-col items-center opacity-30">
+                    <div className="flex flex-col items-center py-6 opacity-40">
                       <AlertCircle className="mb-2 h-6 w-6" />
-                      <p className="text-[10px] font-bold tracking-widest uppercase">
-                        No Data Selected
+                      <p className="font-mono text-xs font-bold tracking-widest uppercase">
+                        No Score Available
                       </p>
                     </div>
                   )}
                 </div>
-              </Card>
-            )}
-            {/* Voice And Delete Section */}
-            {getSingleData && (
-              <Card className="flex flex-row items-center justify-between rounded-[2rem] border-zinc-200 bg-transparent p-6 dark:border-zinc-800">
-                <div className="flex items-center gap-3">
-                  <Button
-                    title="Voice"
-                    variant="outline"
-                    size="icon"
-                    onClick={speakText}
-                    className={`h-10 w-10 cursor-pointer rounded-xl transition-all duration-200 hover:scale-110 hover:bg-zinc-100 hover:shadow-lg active:scale-95 dark:hover:bg-zinc-800 ${
-                      isSpeaking
-                        ? "shadow-md shadow-zinc-900/10 dark:shadow-black/40"
-                        : "border-zinc-200 dark:border-zinc-800"
-                    } `}
-                  >
-                    <AiFillSound
-                      className={`h-5 w-5 transition-colors ${
-                        isSpeaking
-                          ? "animate-pulse text-emerald-600 dark:text-emerald-500"
-                          : "text-zinc-600"
-                      }`}
-                    />
-                  </Button>
-                  <div className="flex flex-col">
-                    <span className="hidden text-[11px] font-bold text-zinc-400 uppercase sm:block">
-                      Voice
-                    </span>
+
+                {/* Required Optimizations */}
+                <div className="rounded-[2rem] border border-zinc-200/80 bg-white/85 p-6 shadow-sm backdrop-blur-xl sm:p-8 dark:border-white/10 dark:bg-zinc-900/70">
+                  <div className="mb-6 flex items-center gap-3.5 border-b border-zinc-200/70 pb-5 dark:border-white/10">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-400">
+                      <Zap className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
+                        Required Optimizations
+                      </h2>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Actionable AI recommendations tailored to this resume
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="relative pl-6">
+                    <div className="absolute top-1 bottom-1 left-0 w-0.5 rounded-full bg-linear-to-b from-indigo-500 via-cyan-500 to-emerald-500" />
+                    <TypingAnimation
+                      key={`${activeId}-${parsedData.points?.length ?? 0}`}
+                      className="text-sm leading-8 font-medium whitespace-pre-line text-zinc-700 dark:text-zinc-300"
+                      duration={5}
+                    >
+                      {parsedData.points || "No Data available."}
+                    </TypingAnimation>
                   </div>
                 </div>
-
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <button className="group flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/60 px-4 py-2 backdrop-blur-md transition-all duration-300 hover:border-red-500/40 hover:bg-red-500/10 dark:border-zinc-700 dark:bg-zinc-900/40 dark:hover:border-red-500/40 dark:hover:bg-red-500/10">
-                      <Trash2 className="h-4 w-4 text-zinc-500 transition-all group-hover:rotate-12 group-hover:text-red-500 dark:text-zinc-400 dark:group-hover:text-red-500" />
-
-                      <span className="text-[11px] font-bold tracking-[0.08em] text-zinc-600 transition-colors group-hover:text-red-500 dark:text-zinc-300 dark:group-hover:text-red-500">
-                        DELETE
-                      </span>
-                    </button>
-                  </AlertDialogTrigger>
-
-                  <AlertDialogContent className="rounded-[2rem] border border-zinc-800 shadow-2xl">
-                    <AlertDialogHeader>
-                      {/* Title: Light mode mein dark text, Dark mode mein white text */}
-                      <AlertDialogTitle className="text-xl font-semibold text-slate-900 dark:text-slate-50">
-                        Delete forever?
-                      </AlertDialogTitle>
-
-                      {/* Description: Light mode mein soft gray, Dark mode mein muted zinc */}
-                      <AlertDialogDescription className="leading-relaxed text-slate-600 dark:text-zinc-400">
-                        This will permanently remove{" "}
-                        {/* Highlighted text: Light mode mein black, Dark mode mein white */}
-                        <span className="font-semibold text-slate-900 dark:text-zinc-100">
-                          &quot;{getSingleData?.title || "this resume"}&quot;
-                        </span>{" "}
-                        You won&apos;t be able to recover this resume data.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-
-                    <AlertDialogFooter className="mt-4 gap-2">
-                      {/* Cancel button ko subtle rakha taaki Delete focus mein rahe */}
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-
-                      <AlertDialogAction
-                        onClick={() => handleDelete(getSingleData.id)}
-                        className="bg-red-600 font-medium text-white shadow-lg shadow-red-900/20 transition-colors hover:bg-red-700"
-                      >
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </Card>
+              </>
+            ) : (
+              <div className="flex min-h-[400px] flex-col items-center justify-center rounded-[2rem] border border-dashed border-zinc-300/80 bg-white/60 p-10 text-center dark:border-white/10 dark:bg-zinc-900/40">
+                <FolderClock className="mb-3 h-8 w-8 text-zinc-400" />
+                <h3 className="text-lg font-bold text-zinc-950 dark:text-white">
+                  Select a report to view details
+                </h3>
+                <p className="text-muted-foreground mt-1 max-w-sm text-sm">
+                  Choose any saved analysis from the list on the left or run a
+                  new resume check.
+                </p>
+              </div>
             )}
-
-            {/* Result Section */}
-            <Card className="relative rounded-[2rem] border-zinc-200 bg-transparent p-8 lg:p-12 dark:border-zinc-800">
-              <div className="mb-8 flex items-center gap-4">
-                <div className="rounded-2xl bg-zinc-100 p-3 dark:bg-zinc-900">
-                  <Zap className="h-6 w-6" />
-                </div>
-                <h2 className="text-2xl font-bold tracking-tight">
-                  Required Optimizations
-                </h2>
-              </div>
-              <div className="relative ml-2 pl-8">
-                <div className="absolute top-0 bottom-0 left-0 w-0.5 bg-linear-to-b from-transparent via-zinc-200 to-transparent dark:via-zinc-800" />
-                <TypingAnimation
-                  key={`${activeId}-${parsedData.points?.length ?? 0}`}
-                  className="text-[14px] leading-8 font-medium whitespace-pre-line text-zinc-600 dark:text-zinc-300"
-                  duration={5}
-                >
-                  {parsedData.points || "No Data available."}
-                </TypingAnimation>
-              </div>
-            </Card>
           </div>
         </div>
       </div>

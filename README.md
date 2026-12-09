@@ -1,12 +1,3 @@
-## 📸 Screenshots
-
-<p align="center">
-  <img src="public/screenshots/home.png" width="400" />
-  <img src="public/screenshots/fileshare.png" width="400" />
-  <img src="public/screenshots/analysis.png" width="400" />
-  <img src="public/screenshots/history.png" width="400" />
-</p>
-
 # Resume.ai
 
 AI-Powered Resume Analysis & ATS Scoring Platform

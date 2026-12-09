@@ -1,4 +1,7 @@
 "use client";
+
+import CTA from "@/components/home/CTA";
+import FeaturesBento from "@/components/home/FeaturesBento";
 import Hero from "@/components/home/Hero";
 import Security from "@/components/home/Security";
 import Testimonials from "@/components/home/Testimonials";
@@ -12,11 +15,13 @@ export default function Home() {
   if (isLoading) return <PageLoader />;
 
   return (
-    <div className="animate-in fade-in duration-700">
+    <main className="animate-in fade-in duration-700">
       <Hero />
-      <Security />
+      <FeaturesBento />
       <Works />
+      <Security />
       <Testimonials />
-    </div>
+      <CTA />
+    </main>
   );
 }
