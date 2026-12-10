@@ -1,3 +1,7 @@
+## Preview
+
+<img src="public/screenshots/image.png" />
+
 # Resume.ai
 
 AI-Powered Resume Analysis & ATS Scoring Platform
