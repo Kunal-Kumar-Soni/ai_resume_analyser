@@ -44,7 +44,7 @@ const ROLE_PRESETS: RolePreset[] = [
     matched: ["TypeScript", "Next.js", "PostgreSQL", "System Design"],
     missing: ["CI/CD Pipelines"],
     suggestion:
-      "Quantify API latency gains in Role #2 (e.g., 'Reduced p95 latency by 42% across 120k daily requests').",
+      "If you made an API respond faster, show how much response time improved using numbers you can verify.",
     impactDelta: "+18% recruiter callback lift",
   },
   {
@@ -345,7 +345,7 @@ const Hero = () => {
                     <div className="mb-1.5 flex items-center gap-2">
                       <Wand2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                       <span className="font-mono text-[10px] font-bold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
-                        AI Improvement Insight
+                        Sample Resume Tip
                       </span>
                     </div>
                     <p className="text-xs leading-relaxed font-medium text-zinc-700 sm:text-sm dark:text-zinc-200">

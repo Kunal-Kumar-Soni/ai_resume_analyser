@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AnalysisRecommendations } from "@/components/fileshare/analysis-recommendations";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,7 +34,6 @@ import {
 import { Button } from "@/components/ui/button";
 import PageLoader from "@/components/ui/custom-animated-loader";
 import { NumberTicker } from "@/components/ui/number-ticker";
-import { TypingAnimation } from "@/components/ui/typing-animation";
 import { useAuth } from "@/hooks/useAuth";
 import { supabaseClient } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
@@ -584,33 +584,7 @@ const Page = () => {
                   )}
                 </div>
 
-                {/* Required Optimizations */}
-                <div className="rounded-[2rem] border border-zinc-200/80 bg-white/85 p-6 shadow-sm backdrop-blur-xl sm:p-8 dark:border-white/10 dark:bg-zinc-900/70">
-                  <div className="mb-6 flex items-center gap-3.5 border-b border-zinc-200/70 pb-5 dark:border-white/10">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-400">
-                      <Zap className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-xl font-extrabold tracking-tight text-zinc-950 dark:text-white">
-                        Required Optimizations
-                      </h2>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Actionable AI recommendations tailored to this resume
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="relative pl-6">
-                    <div className="absolute top-1 bottom-1 left-0 w-0.5 rounded-full bg-linear-to-b from-indigo-500 via-cyan-500 to-emerald-500" />
-                    <TypingAnimation
-                      key={`${activeId}-${parsedData.points?.length ?? 0}`}
-                      className="text-sm leading-8 font-medium whitespace-pre-line text-zinc-700 dark:text-zinc-300"
-                      duration={5}
-                    >
-                      {parsedData.points || "No Data available."}
-                    </TypingAnimation>
-                  </div>
-                </div>
+                <AnalysisRecommendations result={getSingleData.result} />
               </>
             ) : (
               <div className="flex min-h-[400px] flex-col items-center justify-center rounded-[2rem] border border-dashed border-zinc-300/80 bg-white/60 p-10 text-center dark:border-white/10 dark:bg-zinc-900/40">

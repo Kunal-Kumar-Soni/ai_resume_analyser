@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { flushSync } from "react-dom";
+
+import { useTheme } from "next-themes";
 
 import { Moon, Sun } from "lucide-react";
 
@@ -16,47 +18,43 @@ export const AnimatedThemeToggler = ({
   duration = 400,
   ...props
 }: AnimatedThemeTogglerProps) => {
-  const [isDark, setIsDark] = useState(false);
+  const { setTheme } = useTheme();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const updateTheme = () => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    };
+  const toggleTheme = async () => {
+    const button = buttonRef.current;
+    if (!button) return;
 
-    updateTheme();
+    const root = document.documentElement;
+    const nextTheme = root.classList.contains("dark") ? "light" : "dark";
+    if (
+      !document.startViewTransition ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setTheme(nextTheme);
+      return;
+    }
 
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  const toggleTheme = useCallback(async () => {
-    if (!buttonRef.current) return;
-
-    await document.startViewTransition(() => {
-      flushSync(() => {
-        const newTheme = !isDark;
-        setIsDark(newTheme);
-        document.documentElement.classList.toggle("dark");
-        localStorage.setItem("theme", newTheme ? "dark" : "light");
-      });
-    }).ready;
-
-    const { top, left, width, height } =
-      buttonRef.current.getBoundingClientRect();
+    const { top, left, width, height } = button.getBoundingClientRect();
     const x = left + width / 2;
     const y = top + height / 2;
     const maxRadius = Math.hypot(
-      Math.max(left, window.innerWidth - left),
-      Math.max(top, window.innerHeight - top),
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
     );
 
-    document.documentElement.animate(
+    const transition = document.startViewTransition(() => {
+      // Apply the provider's theme and transition suppression before capture.
+      flushSync(() => setTheme(nextTheme));
+    });
+    try {
+      await transition.ready;
+    } catch {
+      // A skipped transition still applies the theme.
+      return;
+    }
+
+    root.animate(
       {
         clipPath: [
           `circle(0px at ${x}px ${y}px)`,
@@ -69,7 +67,7 @@ export const AnimatedThemeToggler = ({
         pseudoElement: "::view-transition-new(root)",
       },
     );
-  }, [isDark, duration]);
+  };
 
   return (
     <button
@@ -78,7 +76,8 @@ export const AnimatedThemeToggler = ({
       className={cn(className)}
       {...props}
     >
-      {isDark ? <Sun /> : <Moon />}
+      <Moon aria-hidden="true" className="dark:hidden" />
+      <Sun aria-hidden="true" className="hidden dark:block" />
       <span className="sr-only">Toggle theme</span>
     </button>
   );

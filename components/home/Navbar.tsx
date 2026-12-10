@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { ArrowUpRight, Menu, Sparkles, X } from "lucide-react";
 
+import { BrandLink } from "@/components/brand-link";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
@@ -60,24 +61,7 @@ const Navbar = () => {
             : "border border-transparent bg-transparent backdrop-blur-none",
         )}
       >
-        {/* Brand Logo */}
-        <Link
-          href="/"
-          className="group flex items-center gap-2.5 focus:outline-none"
-        >
-          <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-linear-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white shadow-md shadow-indigo-500/25 transition-transform duration-300 group-hover:scale-105">
-            <span className="text-lg font-black tracking-tighter">R</span>
-            <div className="absolute inset-0 bg-linear-to-tr from-white/0 via-white/25 to-white/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-          </div>
-          <div className="flex items-baseline gap-0.5">
-            <span className="text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
-              Resume
-            </span>
-            <span className="bg-linear-to-r from-indigo-600 to-cyan-500 bg-clip-text text-xl font-extrabold tracking-tight text-transparent dark:from-indigo-400 dark:to-cyan-400">
-              .AI
-            </span>
-          </div>
-        </Link>
+        <BrandLink />
 
         {/* Center Navigation Links (Desktop) */}
         <div className="hidden items-center gap-1 rounded-full border border-zinc-200/70 bg-zinc-100/60 p-1 backdrop-blur-md md:flex dark:border-white/10 dark:bg-white/5">
