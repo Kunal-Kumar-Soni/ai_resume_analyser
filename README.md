@@ -36,7 +36,6 @@ The platform is designed to simulate how real recruiters and ATS systems evaluat
 
 - Generates an **ATS compatibility score**
 - Analyzes resume structure, keywords, and formatting
-- Helps users understand how their resume performs in real hiring systems
 - Actionable suggestions to improve ATS ranking
 
 ### Voice Feature
