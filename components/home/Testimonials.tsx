@@ -124,7 +124,7 @@ export default function Testimonials() {
       </div>
 
       <div className="relative mx-auto flex max-w-7xl overflow-hidden">
-        <Marquee pauseOnHover className="[--duration:34s]">
+        <Marquee repeat={2} pauseOnHover className="[--duration:34s]">
           {reviews.map((review) => (
             <ReviewCard key={review.name} {...review} />
           ))}

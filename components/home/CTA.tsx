@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const CTA = () => {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
 
   const handleAction = () => {
     if (!user) {
@@ -55,6 +55,7 @@ const CTA = () => {
 
             <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
               <Button
+                disabled={isLoading}
                 onClick={handleAction}
                 size="lg"
                 className="group h-13 w-full cursor-pointer rounded-2xl bg-white px-8 text-sm font-bold text-zinc-950 shadow-xl transition-all hover:bg-zinc-100 active:scale-95 sm:w-auto"

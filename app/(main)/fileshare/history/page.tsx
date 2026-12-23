@@ -102,18 +102,21 @@ const Page = () => {
 
       if (allData && allData.length > 0) {
         setGetAllData(allData as getDataType[]);
-        if (activeId === null) {
-          setActiveId(allData[0].id);
-        }
+        setActiveId((current) =>
+          allData.some((report) => report.id === current)
+            ? current
+            : allData[0].id,
+        );
       } else {
         setGetAllData([]);
+        setActiveId(null);
       }
     } catch {
       showFetchError("Unable to load your resume history.");
     } finally {
       setLoading(false);
     }
-  }, [user?.id, activeId]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -257,8 +260,8 @@ const Page = () => {
   return (
     <div className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-8 md:py-12">
       {/* Ambient Backdrop */}
-      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(ellipse_75%_55%_at_50%_15%,#000_50%,transparent_100%)]" />
-      <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-96 w-[700px] -translate-x-1/2 rounded-full bg-linear-to-r from-indigo-500/15 via-blue-500/15 to-cyan-500/15 blur-3xl" />
+      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 mask-[radial-gradient(ellipse_75%_55%_at_50%_15%,#000_50%,transparent_100%)]" />
+      <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-96 w-175 -translate-x-1/2 rounded-full bg-linear-to-r from-indigo-500/15 via-blue-500/15 to-cyan-500/15 blur-3xl" />
 
       <div className="mx-auto max-w-7xl space-y-8 px-6">
         {/* Top Header */}
@@ -587,7 +590,7 @@ const Page = () => {
                 <AnalysisRecommendations result={getSingleData.result} />
               </>
             ) : (
-              <div className="flex min-h-[400px] flex-col items-center justify-center rounded-[2rem] border border-dashed border-zinc-300/80 bg-white/60 p-10 text-center dark:border-white/10 dark:bg-zinc-900/40">
+              <div className="flex min-h-100 flex-col items-center justify-center rounded-[2rem] border border-dashed border-zinc-300/80 bg-white/60 p-10 text-center dark:border-white/10 dark:bg-zinc-900/40">
                 <FolderClock className="mb-3 h-8 w-8 text-zinc-400" />
                 <h3 className="text-lg font-bold text-zinc-950 dark:text-white">
                   Select a report to view details

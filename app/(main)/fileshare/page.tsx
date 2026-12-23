@@ -25,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import PageLoader from "@/components/ui/custom-animated-loader";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/hooks/useAuth";
-import { getPDFText } from "@/lib/getPDFText";
 import { supabaseClient } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +56,7 @@ const PDFUploadSleek = () => {
     setFile(selectedFile);
     setIsParsing(true);
     try {
+      const { getPDFText } = await import("@/lib/getPDFText");
       const text = await getPDFText(selectedFile);
       if (text.trim() === "") {
         const toastId = toast.error("No text found in PDF.", {
@@ -129,7 +129,7 @@ const PDFUploadSleek = () => {
             result: res.output,
             fetchid: fetchid,
           })
-          .select()
+          .select("fetchid")
           .single();
 
         if (error) {
@@ -162,8 +162,8 @@ const PDFUploadSleek = () => {
   return (
     <div className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-8 md:py-12">
       {/* Ambient Backdrop */}
-      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(ellipse_75%_55%_at_50%_15%,#000_50%,transparent_100%)]" />
-      <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-96 w-[700px] -translate-x-1/2 rounded-full bg-linear-to-r from-indigo-500/15 via-blue-500/15 to-cyan-500/15 blur-3xl" />
+      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 mask-[radial-gradient(ellipse_75%_55%_at_50%_15%,#000_50%,transparent_100%)]" />
+      <div className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-96 w-175 -translate-x-1/2 rounded-full bg-linear-to-r from-indigo-500/15 via-blue-500/15 to-cyan-500/15 blur-3xl" />
 
       <div className="mx-auto max-w-7xl space-y-8 px-6">
         {/* Top Bar */}
@@ -227,7 +227,7 @@ const PDFUploadSleek = () => {
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   className={cn(
-                    "relative flex min-h-[380px] w-full cursor-pointer flex-col items-center justify-center rounded-[2rem] border-2 border-dashed bg-white/85 p-8 text-center shadow-sm backdrop-blur-xl transition-all duration-300 dark:bg-zinc-900/60",
+                    "relative flex min-h-95 w-full cursor-pointer flex-col items-center justify-center rounded-[2rem] border-2 border-dashed bg-white/85 p-8 text-center shadow-sm backdrop-blur-xl transition-all duration-300 dark:bg-zinc-900/60",
                     isDragging
                       ? "scale-[1.01] border-indigo-500 bg-indigo-500/5 dark:border-indigo-400"
                       : "border-zinc-300/80 hover:border-indigo-500/50 dark:border-white/15 dark:hover:border-indigo-400/50",

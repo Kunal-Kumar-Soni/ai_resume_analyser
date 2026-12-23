@@ -78,7 +78,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 const Hero = () => {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [activePresetIndex, setActivePresetIndex] = useState(0);
   const [isAudioPreviewing, setIsAudioPreviewing] = useState(false);
 
@@ -110,18 +110,13 @@ const Hero = () => {
   return (
     <section className="relative overflow-hidden pt-8 pb-20 md:pt-14 md:pb-28">
       {/* Architectural Grid & Ambient Spotlight Backdrop */}
-      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(ellipse_75%_60%_at_50%_20%,#000_55%,transparent_100%)]" />
-      <div className="pointer-events-none absolute -top-28 left-1/2 -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-linear-to-tr from-indigo-500/20 via-blue-500/15 to-cyan-400/20 blur-3xl dark:from-indigo-500/20 dark:via-blue-500/15 dark:to-emerald-500/15" />
+      <div className="bg-grid-pattern pointer-events-none absolute inset-0 -z-20 mask-[radial-gradient(ellipse_75%_60%_at_50%_20%,#000_55%,transparent_100%)]" />
+      <div className="pointer-events-none absolute -top-28 left-1/2 -z-10 h-130 w-205 -translate-x-1/2 rounded-full bg-linear-to-tr from-indigo-500/20 via-blue-500/15 to-cyan-400/20 blur-3xl dark:from-indigo-500/20 dark:via-blue-500/15 dark:to-emerald-500/15" />
 
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Column: Editorial Headline & CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-            className="flex flex-col items-center space-y-7 text-center lg:col-span-6 lg:items-start lg:text-left"
-          >
+          <div className="flex flex-col items-center space-y-7 text-center lg:col-span-6 lg:items-start lg:text-left">
             {/* Status Pill */}
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/20 bg-indigo-500/5 px-3.5 py-1.5 backdrop-blur-md dark:border-indigo-400/25 dark:bg-indigo-500/10">
               <span className="relative flex h-2 w-2">
@@ -151,9 +146,10 @@ const Hero = () => {
             {/* CTA Group */}
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
               <Button
+                disabled={isLoading}
                 onClick={handleGetStarted}
                 size="lg"
-                className="group relative h-13 cursor-pointer overflow-hidden rounded-2xl bg-linear-to-r from-indigo-600 via-blue-600 to-indigo-600 bg-[length:200%_100%] px-7 text-sm font-bold text-white shadow-xl shadow-indigo-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-indigo-500/40 active:scale-95"
+                className="group relative h-13 cursor-pointer overflow-hidden rounded-2xl bg-linear-to-r from-indigo-600 via-blue-600 to-indigo-600 bg-size-[200%_100%] px-7 text-sm font-bold text-white shadow-xl shadow-indigo-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-indigo-500/40 active:scale-95"
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   <Sparkles className="h-4 w-4" />
@@ -190,15 +186,10 @@ const Hero = () => {
                 </div>
               ))}
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Column: Interactive Live ATS Audit Preview */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.1, ease: "easeOut" }}
-            className="relative mx-auto w-full max-w-xl lg:col-span-6"
-          >
+          <div className="relative mx-auto w-full max-w-xl lg:col-span-6">
             {/* Outer Ambient Glow */}
             <div className="pointer-events-none absolute -inset-3 rounded-[2.5rem] bg-linear-to-tr from-indigo-500/25 via-cyan-500/20 to-emerald-500/25 opacity-60 blur-2xl dark:opacity-50" />
 
@@ -249,7 +240,7 @@ const Hero = () => {
                 </div>
               </div>
 
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false} mode="wait">
                 <motion.div
                   key={activePreset.id}
                   initial={{ opacity: 0, y: 8 }}
@@ -398,7 +389,7 @@ const Hero = () => {
                 </motion.div>
               </AnimatePresence>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

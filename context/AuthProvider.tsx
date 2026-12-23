@@ -20,18 +20,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const getData = async () => {
-    setIsLoading(true);
-    const { data } = await supabaseClient.auth.getSession();
-    setUser(data.session?.user ?? null);
-    setIsLoading(false);
-  };
-
   useEffect(() => {
-    getData();
     const { data: listener } = supabaseClient.auth.onAuthStateChange(
-      (e, session) => {
+      (_event, session) => {
         setUser(session?.user ?? null);
+        setIsLoading(false);
       },
     );
 

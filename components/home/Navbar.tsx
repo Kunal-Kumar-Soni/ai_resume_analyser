@@ -86,7 +86,9 @@ const Navbar = () => {
             />
           </div>
 
-          {user && !isLoading ? (
+          {isLoading ? (
+            <div aria-hidden="true" className="h-9 w-10 sm:w-44" />
+          ) : user ? (
             <div className="flex items-center gap-2.5">
               {pathname !== "/fileshare" && (
                 <Button
@@ -154,7 +156,7 @@ const Navbar = () => {
           </div>
 
           <div className="mt-3 border-t border-zinc-200/70 pt-3 dark:border-white/10">
-            {user && !isLoading ? (
+            {isLoading ? null : user ? (
               <Button
                 onClick={() => {
                   setMobileOpen(false);
